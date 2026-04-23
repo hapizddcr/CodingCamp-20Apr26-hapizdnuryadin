@@ -1,583 +1,940 @@
-/* =============================================
-   Personal Dashboard — app.js
-   Vanilla JS | LocalStorage | No frameworks
-   ============================================= */
+// =============================================================================
+// StorageModule — persists tasks and links to localStorage
+// =============================================================================
+const StorageModule = {
+  TASKS_KEY: 'todo_dashboard_tasks',
+  LINKS_KEY: 'todo_dashboard_links',
+  USER_NAME_KEY: 'todo_dashboard_user_name',
+  TIMER_DURATION_KEY: 'todo_dashboard_timer_duration',
 
-'use strict';
-
-/* =============================================
-   LocalStorage helpers
-   ============================================= */
-function lsGet(key, fallback = null) {
-  try {
-    const raw = localStorage.getItem(key);
-    return raw !== null ? JSON.parse(raw) : fallback;
-  } catch {
-    return fallback;
-  }
-}
-
-function lsSet(key, value) {
-  localStorage.setItem(key, JSON.stringify(value));
-}
-
-
-/* =============================================
-   Theme — Light / Dark
-   ============================================= */
-const THEME_KEY      = 'dashboard_theme';
-const htmlEl         = document.documentElement;
-const themeToggleBtn = document.getElementById('theme-toggle');
-const themeIcon      = document.getElementById('theme-icon');
-const themeLabel     = document.getElementById('theme-label');
-
-function applyTheme(theme) {
-  htmlEl.setAttribute('data-theme', theme);
-  if (theme === 'light') {
-    themeIcon.textContent  = '🌙';
-    themeLabel.textContent = 'Dark mode';
-  } else {
-    themeIcon.textContent  = '☀️';
-    themeLabel.textContent = 'Light mode';
-  }
-}
-
-function initTheme() {
-  // Respect saved preference, then OS preference, then default dark
-  const saved = lsGet(THEME_KEY);
-  if (saved) {
-    applyTheme(saved);
-  } else if (window.matchMedia && window.matchMedia('(prefers-color-scheme: light)').matches) {
-    applyTheme('light');
-  } else {
-    applyTheme('dark');
-  }
-}
-
-themeToggleBtn.addEventListener('click', () => {
-  const current = htmlEl.getAttribute('data-theme');
-  const next    = current === 'dark' ? 'light' : 'dark';
-  applyTheme(next);
-  lsSet(THEME_KEY, next);
-});
-
-initTheme();
-
-
-/* =============================================
-   Custom Name in Greeting
-   ============================================= */
-const NAME_KEY      = 'dashboard_name';
-const nameDisplay   = document.getElementById('name-display');
-const nameEditBtn   = document.getElementById('name-edit-btn');
-const nameModal     = document.getElementById('name-modal');
-const nameInput     = document.getElementById('name-input');
-const nameSaveBtn   = document.getElementById('name-save');
-const nameCancelBtn = document.getElementById('name-cancel');
-
-function renderName() {
-  const name = lsGet(NAME_KEY, '');
-  if (name) {
-    nameDisplay.textContent = `👋 Hey, ${name}!`;
-    nameEditBtn.textContent = '✏️ Edit name';
-  } else {
-    nameDisplay.textContent = '';
-    nameEditBtn.textContent = '✏️ Set name';
-  }
-}
-
-function openNameModal() {
-  nameInput.value = lsGet(NAME_KEY, '');
-  nameModal.classList.add('open');
-  nameInput.focus();
-}
-
-function closeNameModal() {
-  nameModal.classList.remove('open');
-}
-
-function saveName() {
-  const name = nameInput.value.trim();
-  lsSet(NAME_KEY, name);
-  closeNameModal();
-  renderName();
-}
-
-nameEditBtn.addEventListener('click', openNameModal);
-nameSaveBtn.addEventListener('click', saveName);
-nameCancelBtn.addEventListener('click', closeNameModal);
-nameInput.addEventListener('keydown', e => {
-  if (e.key === 'Enter')  saveName();
-  if (e.key === 'Escape') closeNameModal();
-});
-nameModal.addEventListener('click', e => {
-  if (e.target === nameModal) closeNameModal();
-});
-
-renderName();
-
-
-/* =============================================
-   Greeting & Clock
-   ============================================= */
-const timeEl  = document.getElementById('current-time');
-const dateEl  = document.getElementById('current-date');
-const greetEl = document.getElementById('greeting-message');
-
-function getGreeting(hour) {
-  if (hour >= 5  && hour < 12) return 'Good morning! ☀️';
-  if (hour >= 12 && hour < 17) return 'Good afternoon! 🌤️';
-  if (hour >= 17 && hour < 21) return 'Good evening! 🌇';
-  return 'Good night! 🌙';
-}
-
-function updateClock() {
-  const now  = new Date();
-  const h    = now.getHours();
-  const m    = now.getMinutes().toString().padStart(2, '0');
-  const s    = now.getSeconds().toString().padStart(2, '0');
-  const h12  = (h % 12 || 12).toString().padStart(2, '0');
-  const ampm = h < 12 ? 'AM' : 'PM';
-
-  timeEl.textContent = `${h12}:${m}:${s} ${ampm}`;
-
-  dateEl.textContent = now.toLocaleDateString(undefined, {
-    weekday: 'long',
-    year:    'numeric',
-    month:   'long',
-    day:     'numeric',
-  });
-
-  greetEl.textContent = getGreeting(h);
-}
-
-updateClock();
-setInterval(updateClock, 1000);
-
-
-/* =============================================
-   Focus Timer — with custom duration
-   ============================================= */
-const TIMER_DURATION_KEY  = 'dashboard_timer_duration';
-const DEFAULT_MINUTES     = 25;
-
-const timerDisplay        = document.getElementById('timer-display');
-const btnStart            = document.getElementById('timer-start');
-const btnStop             = document.getElementById('timer-stop');
-const btnReset            = document.getElementById('timer-reset');
-const timerDurationBtn    = document.getElementById('timer-duration-btn');
-const timerDurationLabel  = document.getElementById('timer-duration-label');
-
-// Duration modal
-const durationModal       = document.getElementById('duration-modal');
-const durationCustomInput = document.getElementById('duration-custom-input');
-const durationSaveBtn     = document.getElementById('duration-save');
-const durationCancelBtn   = document.getElementById('duration-cancel');
-const presetBtns          = document.querySelectorAll('.preset-btn');
-
-let timerMinutes  = lsGet(TIMER_DURATION_KEY, DEFAULT_MINUTES);
-let timerSeconds  = timerMinutes * 60;
-let timerInterval = null;
-let timerRunning  = false;
-// Track the selected minutes inside the duration modal
-let pendingMinutes = timerMinutes;
-
-function formatTime(secs) {
-  const m = Math.floor(secs / 60).toString().padStart(2, '0');
-  const s = (secs % 60).toString().padStart(2, '0');
-  return `${m}:${s}`;
-}
-
-function renderTimer() {
-  timerDisplay.textContent = formatTime(timerSeconds);
-  timerDisplay.classList.toggle('running',  timerRunning && timerSeconds > 0);
-  timerDisplay.classList.toggle('finished', timerSeconds === 0);
-  timerDurationLabel.textContent = `${timerMinutes} min`;
-}
-
-function startTimer() {
-  if (timerRunning || timerSeconds === 0) return;
-  timerRunning = true;
-  renderTimer();
-  timerInterval = setInterval(() => {
-    timerSeconds--;
-    renderTimer();
-    if (timerSeconds === 0) {
-      clearInterval(timerInterval);
-      timerRunning = false;
-      notifyTimerDone();
+  /**
+   * Serialize and save the tasks array to localStorage.
+   * Wraps the write in try/catch to handle quota-exceeded errors gracefully.
+   * @param {Array} tasks
+   */
+  saveTasks(tasks) {
+    try {
+      localStorage.setItem(this.TASKS_KEY, JSON.stringify(tasks));
+    } catch (err) {
+      console.error('StorageModule.saveTasks: failed to write to localStorage.', err);
     }
-  }, 1000);
-}
+  },
 
-function stopTimer() {
-  if (!timerRunning) return;
-  clearInterval(timerInterval);
-  timerRunning = false;
-  renderTimer();
-}
+  /**
+   * Load and deserialize the tasks array from localStorage.
+   * Returns an empty array if the key is absent, the value is null, or JSON
+   * parsing fails for any reason.
+   * @returns {Array}
+   */
+  loadTasks() {
+    try {
+      const raw = localStorage.getItem(this.TASKS_KEY);
+      if (raw === null) {
+        return [];
+      }
+      const parsed = JSON.parse(raw);
+      if (!Array.isArray(parsed)) {
+        console.warn('StorageModule.loadTasks: stored value is not an array; resetting to [].');
+        return [];
+      }
+      return parsed;
+    } catch (err) {
+      console.warn('StorageModule.loadTasks: failed to parse localStorage data; resetting to [].', err);
+      return [];
+    }
+  },
 
-function resetTimer() {
-  clearInterval(timerInterval);
-  timerRunning = false;
-  timerSeconds = timerMinutes * 60;
-  renderTimer();
-}
+  /**
+   * Serialize and save the links array to localStorage.
+   * Wraps the write in try/catch to handle quota-exceeded errors gracefully.
+   * @param {Array} links
+   */
+  saveLinks(links) {
+    try {
+      localStorage.setItem(this.LINKS_KEY, JSON.stringify(links));
+    } catch (err) {
+      console.error('StorageModule.saveLinks: failed to write to localStorage.', err);
+    }
+  },
 
-function notifyTimerDone() {
-  timerDisplay.textContent = 'Done! 🎉';
-  if ('Notification' in window && Notification.permission === 'granted') {
-    new Notification('Focus session complete!', {
-      body: 'Great work — take a short break.',
+  /**
+   * Load and deserialize the links array from localStorage.
+   * Returns an empty array if the key is absent, the value is null, or JSON
+   * parsing fails for any reason.
+   * @returns {Array}
+   */
+  loadLinks() {
+    try {
+      const raw = localStorage.getItem(this.LINKS_KEY);
+      if (raw === null) {
+        return [];
+      }
+      const parsed = JSON.parse(raw);
+      if (!Array.isArray(parsed)) {
+        console.warn('StorageModule.loadLinks: stored value is not an array; resetting to [].');
+        return [];
+      }
+      return parsed;
+    } catch (err) {
+      console.warn('StorageModule.loadLinks: failed to parse localStorage data; resetting to [].', err);
+      return [];
+    }
+  },
+
+  /**
+   * Save the user's custom name to localStorage.
+   * The name is trimmed before saving.
+   * Wraps the write in try/catch to handle quota-exceeded errors gracefully.
+   * @param {string} name
+   */
+  saveUserName(name) {
+    try {
+      localStorage.setItem(this.USER_NAME_KEY, name.trim());
+    } catch (err) {
+      console.error('StorageModule.saveUserName: failed to write to localStorage.', err);
+    }
+  },
+
+  /**
+   * Load the user's custom name from localStorage.
+   * Returns the name string if present, or null if absent.
+   * @returns {string | null}
+   */
+  loadUserName() {
+    try {
+      const name = localStorage.getItem(this.USER_NAME_KEY);
+      return name;
+    } catch (err) {
+      console.warn('StorageModule.loadUserName: failed to read from localStorage.', err);
+      return null;
+    }
+  },
+
+  /**
+   * Remove the user's custom name from localStorage.
+   */
+  clearUserName() {
+    try {
+      localStorage.removeItem(this.USER_NAME_KEY);
+    } catch (err) {
+      console.error('StorageModule.clearUserName: failed to remove from localStorage.', err);
+    }
+  },
+
+  /**
+   * Save the timer duration (in minutes) to localStorage.
+   * The duration is stored as a string.
+   * Wraps the write in try/catch to handle quota-exceeded errors gracefully.
+   * @param {number} minutes
+   */
+  saveTimerDuration(minutes) {
+    try {
+      localStorage.setItem(this.TIMER_DURATION_KEY, String(minutes));
+    } catch (err) {
+      console.error('StorageModule.saveTimerDuration: failed to write to localStorage.', err);
+    }
+  },
+
+  /**
+   * Load the timer duration (in minutes) from localStorage.
+   * Returns the parsed integer if present and valid, or null if absent/invalid.
+   * @returns {number | null}
+   */
+  loadTimerDuration() {
+    try {
+      const raw = localStorage.getItem(this.TIMER_DURATION_KEY);
+      if (raw === null) {
+        return null;
+      }
+      const parsed = parseInt(raw, 10);
+      if (isNaN(parsed)) {
+        console.warn('StorageModule.loadTimerDuration: stored value is not a valid number; returning null.');
+        return null;
+      }
+      return parsed;
+    } catch (err) {
+      console.warn('StorageModule.loadTimerDuration: failed to read from localStorage.', err);
+      return null;
+    }
+  },
+};
+
+// =============================================================================
+// GreetingModule — displays current time, date, and a time-based greeting
+// =============================================================================
+const GreetingModule = {
+  /**
+   * Pure function: maps an hour (0–23) to the appropriate greeting string.
+   * @param {number} hour — integer in range [0, 23]
+   * @returns {string}
+   */
+  getGreeting(hour) {
+    if (hour >= 5 && hour <= 11) return 'Good Morning';
+    if (hour >= 12 && hour <= 17) return 'Good Afternoon';
+    if (hour >= 18 && hour <= 21) return 'Good Evening';
+    return 'Good Night'; // 22–04
+  },
+
+  /**
+   * Pure function: formats a Date as a zero-padded HH:MM string.
+   * @param {Date} date
+   * @returns {string} e.g. "08:05"
+   */
+  formatTime(date) {
+    const hh = String(date.getHours()).padStart(2, '0');
+    const mm = String(date.getMinutes()).padStart(2, '0');
+    return `${hh}:${mm}`;
+  },
+
+  /**
+   * Pure function: formats a Date as a human-readable string.
+   * @param {Date} date
+   * @returns {string} e.g. "Monday, July 14, 2025"
+   */
+  formatDate(date) {
+    return date.toLocaleDateString('en-US', {
+      weekday: 'long',
+      year: 'numeric',
+      month: 'long',
+      day: 'numeric',
     });
-  } else {
-    setTimeout(() => {
-      timerDisplay.textContent = '00:00';
-    }, 3000);
-  }
-}
+  },
 
-// Duration modal helpers
-function syncPresetHighlight(minutes) {
-  presetBtns.forEach(btn => {
-    btn.classList.toggle('active', Number(btn.dataset.minutes) === minutes);
-  });
-}
+  /**
+   * Pure function: formats a greeting with an optional custom name.
+   * If name is non-null and non-empty, appends ", {name}" to the greeting.
+   * @param {string} greeting — the base greeting string
+   * @param {string | null} name — the custom name or null
+   * @returns {string} e.g. "Good Morning, John" or "Good Morning"
+   */
+  formatGreetingWithName(greeting, name) {
+    if (name && name.trim().length > 0) {
+      return `${greeting}, ${name.trim()}`;
+    }
+    return greeting;
+  },
 
-function openDurationModal() {
-  if (timerRunning) return; // don't allow change while running
-  pendingMinutes = timerMinutes;
-  durationCustomInput.value = '';
-  syncPresetHighlight(pendingMinutes);
-  durationModal.classList.add('open');
-}
+  /**
+   * Load the user's custom name from localStorage.
+   * @returns {string | null}
+   */
+  loadUserName() {
+    return StorageModule.loadUserName();
+  },
 
-function closeDurationModal() {
-  durationModal.classList.remove('open');
-}
+  /**
+   * Reads the current Date and updates the greeting panel DOM elements.
+   * Includes custom name in greeting if one is saved.
+   */
+  update() {
+    const now = new Date();
+    const greetingEl = document.getElementById('greeting-text');
+    const timeEl = document.getElementById('current-time');
+    const dateEl = document.getElementById('current-date');
 
-function saveDuration() {
-  const customVal = parseInt(durationCustomInput.value, 10);
-  const minutes   = !isNaN(customVal) && customVal >= 1 && customVal <= 180
-    ? customVal
-    : pendingMinutes;
+    const baseGreeting = this.getGreeting(now.getHours());
+    const userName = this.loadUserName();
+    const fullGreeting = this.formatGreetingWithName(baseGreeting, userName);
 
-  timerMinutes = minutes;
-  lsSet(TIMER_DURATION_KEY, timerMinutes);
-  resetTimer(); // apply new duration immediately
-  closeDurationModal();
-}
+    if (greetingEl) greetingEl.textContent = fullGreeting;
+    if (timeEl) timeEl.textContent = this.formatTime(now);
+    if (dateEl) dateEl.textContent = this.formatDate(now);
+  },
 
-presetBtns.forEach(btn => {
-  btn.addEventListener('click', () => {
-    pendingMinutes = Number(btn.dataset.minutes);
-    durationCustomInput.value = '';
-    syncPresetHighlight(pendingMinutes);
-  });
-});
+  /**
+   * Save the user's custom name to localStorage and update the display.
+   * Shows the clear button if name is non-empty.
+   * @param {string} name
+   */
+  saveName(name) {
+    if (name && name.trim().length > 0) {
+      StorageModule.saveUserName(name);
+      const clearBtn = document.getElementById('greeting-name-clear');
+      if (clearBtn) clearBtn.hidden = false;
+    } else {
+      // Treat empty name as a clear action
+      this.clearName();
+      return;
+    }
+    this.update();
+  },
 
-timerDurationBtn.addEventListener('click', openDurationModal);
-durationSaveBtn.addEventListener('click', saveDuration);
-durationCancelBtn.addEventListener('click', closeDurationModal);
-durationModal.addEventListener('click', e => {
-  if (e.target === durationModal) closeDurationModal();
-});
-durationCustomInput.addEventListener('keydown', e => {
-  if (e.key === 'Enter') saveDuration();
-});
+  /**
+   * Clear the user's custom name from localStorage and update the display.
+   * Hides the clear button.
+   */
+  clearName() {
+    StorageModule.clearUserName();
+    const clearBtn = document.getElementById('greeting-name-clear');
+    if (clearBtn) clearBtn.hidden = true;
+    this.update();
+  },
 
-btnStart.addEventListener('click', startTimer);
-btnStop.addEventListener('click', stopTimer);
-btnReset.addEventListener('click', resetTimer);
+  /**
+   * Calls update() immediately, then schedules it to run every 60 seconds.
+   * Attaches listeners to name save and clear buttons.
+   * Loads saved name and shows/hides clear button accordingly.
+   */
+  init() {
+    this.update();
+    setInterval(() => this.update(), 60000);
 
-// Request notification permission on first start
-btnStart.addEventListener('click', () => {
-  if ('Notification' in window && Notification.permission === 'default') {
-    Notification.requestPermission();
-  }
-}, { once: true });
+    // Attach listener to save button
+    const saveBtn = document.getElementById('greeting-name-save');
+    if (saveBtn) {
+      saveBtn.addEventListener('click', () => {
+        const inputEl = document.getElementById('greeting-name-input');
+        if (inputEl) {
+          this.saveName(inputEl.value);
+          inputEl.value = ''; // Clear input after saving
+        }
+      });
+    }
 
-renderTimer();
+    // Attach listener to clear button
+    const clearBtn = document.getElementById('greeting-name-clear');
+    if (clearBtn) {
+      clearBtn.addEventListener('click', () => {
+        this.clearName();
+        const inputEl = document.getElementById('greeting-name-input');
+        if (inputEl) inputEl.value = ''; // Clear input field as well
+      });
+    }
 
+    // Load saved name and show/hide clear button accordingly
+    const savedName = this.loadUserName();
+    if (savedName && savedName.trim().length > 0) {
+      if (clearBtn) clearBtn.hidden = false;
+    } else {
+      if (clearBtn) clearBtn.hidden = true;
+    }
+  },
+};
 
-/* =============================================
-   To-Do List
-   ============================================= */
-const TODO_KEY      = 'dashboard_todos';
-const SORT_KEY      = 'dashboard_todo_sort';
+// =============================================================================
+// TimerModule — 25-minute Pomodoro countdown timer
+// =============================================================================
+const TimerModule = {
+  state: {
+    remainingSeconds: 1500,
+    configuredDuration: 25, // duration in minutes
+    intervalId: null,
+    isRunning: false,
+  },
 
-const todoInput     = document.getElementById('todo-input');
-const todoAddBtn    = document.getElementById('todo-add');
-const todoListEl    = document.getElementById('todo-list');
-const todoSortSel   = document.getElementById('todo-sort');
+  /**
+   * Pure function: converts a total number of seconds into a zero-padded MM:SS
+   * string.
+   * @param {number} totalSeconds — integer in range [0, 1500]
+   * @returns {string} e.g. "25:00", "04:59", "00:00"
+   */
+  formatTime(totalSeconds) {
+    const minutes = Math.floor(totalSeconds / 60);
+    const seconds = totalSeconds % 60;
+    return `${String(minutes).padStart(2, '0')}:${String(seconds).padStart(2, '0')}`;
+  },
 
-// Edit modal
-const editModal     = document.getElementById('edit-modal');
-const editInput     = document.getElementById('edit-input');
-const editSaveBtn   = document.getElementById('edit-save');
-const editCancelBtn = document.getElementById('edit-cancel');
-let editingId       = null;
+  /**
+   * Load the timer duration (in minutes) from localStorage.
+   * Returns the stored value or defaults to 25 if not found.
+   * @returns {number}
+   */
+  loadDuration() {
+    const stored = StorageModule.loadTimerDuration();
+    return stored !== null ? stored : 25;
+  },
 
-function loadTodos() {
-  return lsGet(TODO_KEY, []);
-}
+  /**
+   * Save the timer duration (in minutes) to localStorage.
+   * Validates the range (1-120), updates state.configuredDuration, and resets the timer.
+   * @param {number} minutes
+   */
+  saveDuration(minutes) {
+    const errorEl = document.getElementById('timer-duration-error');
+    
+    // Validate range
+    if (minutes < 1 || minutes > 120) {
+      if (errorEl) {
+        errorEl.textContent = 'Duration must be between 1 and 120 minutes.';
+        errorEl.hidden = false;
+      }
+      return;
+    }
 
-function saveTodos(todos) {
-  lsSet(TODO_KEY, todos);
-}
+    // Clear any previous error
+    if (errorEl) {
+      errorEl.hidden = true;
+      errorEl.textContent = '';
+    }
 
-function getSortOrder() {
-  return todoSortSel.value;
-}
+    // Save to storage and update state
+    StorageModule.saveTimerDuration(minutes);
+    this.state.configuredDuration = minutes;
+    
+    // Reset timer to apply new duration
+    this.reset();
+  },
 
-function sortedTodos(todos) {
-  const order = getSortOrder();
-  const copy  = [...todos];
-  if (order === 'alpha') {
-    copy.sort((a, b) => a.text.localeCompare(b.text));
-  } else if (order === 'done') {
-    copy.sort((a, b) => Number(a.done) - Number(b.done));
-  }
-  // 'added' keeps insertion order (no sort needed)
-  return copy;
-}
+  /**
+   * Called every second by setInterval. Decrements remainingSeconds, updates
+   * the display, and handles the 00:00 completion case.
+   */
+  tick() {
+    this.state.remainingSeconds -= 1;
 
-function renderTodos() {
-  const todos = sortedTodos(loadTodos());
-  todoListEl.innerHTML = '';
+    const display = document.getElementById('timer-display');
+    if (display) {
+      display.textContent = this.formatTime(this.state.remainingSeconds);
+    }
 
-  if (todos.length === 0) {
-    todoListEl.innerHTML = '<li class="todo-empty">No tasks yet. Add one above!</li>';
-    return;
-  }
+    if (this.state.remainingSeconds <= 0) {
+      this.stop();
 
-  todos.forEach(todo => {
-    const li = document.createElement('li');
-    li.className  = `todo-item${todo.done ? ' done' : ''}`;
-    li.dataset.id = todo.id;
+      const notification = document.getElementById('timer-notification');
+      if (notification) {
+        notification.hidden = false;
+      }
 
-    // Checkbox
-    const checkbox = document.createElement('input');
-    checkbox.type      = 'checkbox';
-    checkbox.className = 'todo-checkbox';
-    checkbox.checked   = todo.done;
-    checkbox.setAttribute('aria-label', `Mark "${todo.text}" as done`);
-    checkbox.addEventListener('change', () => toggleTodo(todo.id));
+      // Attempt a Web Audio API beep; silently ignore any error.
+      try {
+        const ctx = new (window.AudioContext || window.webkitAudioContext)();
+        const oscillator = ctx.createOscillator();
+        const gainNode = ctx.createGain();
+        oscillator.connect(gainNode);
+        gainNode.connect(ctx.destination);
+        oscillator.type = 'sine';
+        oscillator.frequency.setValueAtTime(880, ctx.currentTime);
+        gainNode.gain.setValueAtTime(0.3, ctx.currentTime);
+        gainNode.gain.exponentialRampToValueAtTime(0.0001, ctx.currentTime + 1);
+        oscillator.start(ctx.currentTime);
+        oscillator.stop(ctx.currentTime + 1);
+      } catch (_err) {
+        // Web Audio API unavailable or blocked — silently ignore.
+      }
+    }
+  },
 
-    // Text
-    const span = document.createElement('span');
-    span.className   = 'todo-text';
-    span.textContent = todo.text;
+  /**
+   * Starts the countdown. Guards against double-start: if already running,
+   * this is a no-op.
+   */
+  start() {
+    if (this.state.isRunning) return;
+    this.state.isRunning = true;
+    this.state.intervalId = setInterval(() => this.tick(), 1000);
+  },
 
-    // Actions
-    const actions = document.createElement('div');
-    actions.className = 'todo-actions';
+  /**
+   * Pauses the countdown. Clears the interval but retains remainingSeconds.
+   */
+  stop() {
+    clearInterval(this.state.intervalId);
+    this.state.intervalId = null;
+    this.state.isRunning = false;
+  },
 
-    const editBtn = document.createElement('button');
-    editBtn.className   = 'btn-icon';
-    editBtn.textContent = '✏️';
-    editBtn.setAttribute('aria-label', `Edit task: ${todo.text}`);
-    editBtn.addEventListener('click', () => openEditModal(todo.id, todo.text));
+  /**
+   * Stops any active countdown, restores the timer to the configured duration, and hides the
+   * completion notification.
+   */
+  reset() {
+    this.stop();
+    this.state.remainingSeconds = this.state.configuredDuration * 60;
 
-    const deleteBtn = document.createElement('button');
-    deleteBtn.className   = 'btn-icon';
-    deleteBtn.textContent = '🗑️';
-    deleteBtn.setAttribute('aria-label', `Delete task: ${todo.text}`);
-    deleteBtn.addEventListener('click', () => deleteTodo(todo.id));
+    const display = document.getElementById('timer-display');
+    if (display) {
+      display.textContent = this.formatTime(this.state.remainingSeconds);
+    }
 
-    actions.appendChild(editBtn);
-    actions.appendChild(deleteBtn);
+    const notification = document.getElementById('timer-notification');
+    if (notification) {
+      notification.hidden = true;
+    }
+  },
 
-    li.appendChild(checkbox);
-    li.appendChild(span);
-    li.appendChild(actions);
-    todoListEl.appendChild(li);
-  });
-}
+  /**
+   * Attaches click listeners to the timer control buttons.
+   * Loads saved duration, initializes remainingSeconds, and updates the duration input display.
+   */
+  init() {
+    // Load saved duration and initialize state
+    this.state.configuredDuration = this.loadDuration();
+    this.state.remainingSeconds = this.state.configuredDuration * 60;
 
-function isDuplicate(text, excludeId = null) {
-  return loadTodos().some(t =>
-    t.id !== excludeId &&
-    t.text.trim().toLowerCase() === text.trim().toLowerCase()
-  );
-}
+    // Update display to match loaded duration
+    const display = document.getElementById('timer-display');
+    if (display) {
+      display.textContent = this.formatTime(this.state.remainingSeconds);
+    }
 
-function shakeInput(inputEl) {
-  inputEl.classList.remove('input-shake');
-  // Force reflow so the animation restarts if triggered twice quickly
-  void inputEl.offsetWidth;
-  inputEl.classList.add('input-shake');
-  inputEl.addEventListener('animationend', () => {
-    inputEl.classList.remove('input-shake');
-  }, { once: true });
-}
+    // Update duration input to match loaded duration
+    const durationInput = document.getElementById('timer-duration-input');
+    if (durationInput) {
+      durationInput.value = this.state.configuredDuration;
+    }
 
-function addTodo() {
-  const text = todoInput.value.trim();
-  if (!text) return;
+    // Attach listeners to control buttons
+    const startBtn = document.getElementById('timer-start');
+    const stopBtn = document.getElementById('timer-stop');
+    const resetBtn = document.getElementById('timer-reset');
 
-  if (isDuplicate(text)) {
-    shakeInput(todoInput);
-    return;
-  }
+    if (startBtn) startBtn.addEventListener('click', () => this.start());
+    if (stopBtn) stopBtn.addEventListener('click', () => this.stop());
+    if (resetBtn) resetBtn.addEventListener('click', () => this.reset());
 
-  const todos = loadTodos();
-  todos.push({ id: Date.now(), text, done: false });
-  saveTodos(todos);
-  todoInput.value = '';
-  renderTodos();
-}
+    // Attach listener to duration save button
+    const durationSaveBtn = document.getElementById('timer-duration-save');
+    if (durationSaveBtn) {
+      durationSaveBtn.addEventListener('click', () => {
+        if (durationInput) {
+          const minutes = parseInt(durationInput.value, 10);
+          if (!isNaN(minutes)) {
+            this.saveDuration(minutes);
+          }
+        }
+      });
+    }
+  },
+};
 
-function toggleTodo(id) {
-  const todos = loadTodos().map(t =>
-    t.id === id ? { ...t, done: !t.done } : t
-  );
-  saveTodos(todos);
-  renderTodos();
-}
+// =============================================================================
+// TaskListModule — add, edit, toggle, delete tasks; persist to localStorage
+// =============================================================================
+const TaskListModule = {
+  state: {
+    tasks: [],
+  },
 
-function deleteTodo(id) {
-  saveTodos(loadTodos().filter(t => t.id !== id));
-  renderTodos();
-}
+  /**
+   * Pure function: returns false if the trimmed text is empty.
+   * @param {string} text
+   * @returns {boolean}
+   */
+  validate(text) {
+    return text.trim().length > 0;
+  },
 
-function openEditModal(id, currentText) {
-  editingId       = id;
-  editInput.value = currentText;
-  editModal.classList.add('open');
-  editInput.focus();
-}
+  /**
+   * Pure function: returns true if a task with the same trimmed, lowercase
+   * description already exists in the task list.
+   * @param {string} description
+   * @returns {boolean}
+   */
+  isDuplicate(description) {
+    const normalizedInput = description.trim().toLowerCase();
+    return this.state.tasks.some(
+      (task) => task.description.trim().toLowerCase() === normalizedInput
+    );
+  },
 
-function closeEditModal() {
-  editingId = null;
-  editModal.classList.remove('open');
-}
+  /**
+   * Rebuilds #tasks-container from state.tasks.
+   * Each <li> contains a checkbox, text span, hidden edit input,
+   * Edit/Save/Delete buttons. Completed tasks get the "completed" class.
+   */
+  render() {
+    const container = document.getElementById('tasks-container');
+    if (!container) return;
 
-function saveEdit() {
-  const text = editInput.value.trim();
-  if (!text || editingId === null) return;
+    container.innerHTML = '';
 
-  if (isDuplicate(text, editingId)) {
-    shakeInput(editInput);
-    return;
-  }
+    this.state.tasks.forEach((task) => {
+      const li = document.createElement('li');
+      li.className = 'task-item' + (task.completed ? ' completed' : '');
+      li.dataset.id = task.id;
 
-  saveTodos(loadTodos().map(t =>
-    t.id === editingId ? { ...t, text } : t
-  ));
-  closeEditModal();
-  renderTodos();
-}
+      // Checkbox toggle
+      const checkbox = document.createElement('input');
+      checkbox.type = 'checkbox';
+      checkbox.className = 'task-toggle';
+      checkbox.checked = task.completed;
 
-// Restore saved sort preference
-const savedSort = lsGet(SORT_KEY, 'added');
-todoSortSel.value = savedSort;
+      // Text span
+      const span = document.createElement('span');
+      span.className = 'task-text';
+      span.textContent = task.description;
 
-todoSortSel.addEventListener('change', () => {
-  lsSet(SORT_KEY, todoSortSel.value);
-  renderTodos();
-});
+      // Edit input (hidden by default)
+      const editInput = document.createElement('input');
+      editInput.type = 'text';
+      editInput.className = 'task-edit-input';
+      editInput.value = task.description;
+      editInput.hidden = true;
 
-todoAddBtn.addEventListener('click', addTodo);
-todoInput.addEventListener('keydown', e => { if (e.key === 'Enter') addTodo(); });
-editSaveBtn.addEventListener('click', saveEdit);
-editCancelBtn.addEventListener('click', closeEditModal);
-editInput.addEventListener('keydown', e => {
-  if (e.key === 'Enter')  saveEdit();
-  if (e.key === 'Escape') closeEditModal();
-});
-editModal.addEventListener('click', e => {
-  if (e.target === editModal) closeEditModal();
-});
+      // Edit button
+      const editBtn = document.createElement('button');
+      editBtn.className = 'task-edit-btn';
+      editBtn.textContent = 'Edit';
 
-renderTodos();
+      // Save button (hidden by default)
+      const saveBtn = document.createElement('button');
+      saveBtn.className = 'task-save-btn';
+      saveBtn.textContent = 'Save';
+      saveBtn.hidden = true;
 
+      // Delete button
+      const deleteBtn = document.createElement('button');
+      deleteBtn.className = 'task-delete-btn';
+      deleteBtn.textContent = 'Delete';
 
-/* =============================================
-   Quick Links
-   ============================================= */
-const LINKS_KEY     = 'dashboard_links';
-const linkNameInput = document.getElementById('link-name-input');
-const linkUrlInput  = document.getElementById('link-url-input');
-const linkAddBtn    = document.getElementById('link-add');
-const linksGrid     = document.getElementById('links-grid');
+      li.appendChild(checkbox);
+      li.appendChild(span);
+      li.appendChild(editInput);
+      li.appendChild(editBtn);
+      li.appendChild(saveBtn);
+      li.appendChild(deleteBtn);
 
-function loadLinks() {
-  return lsGet(LINKS_KEY, []);
-}
+      container.appendChild(li);
+    });
+  },
 
-function saveLinks(links) {
-  lsSet(LINKS_KEY, links);
-}
+  /**
+   * Validates description; on failure shows #task-error.
+   * On success creates a new task, persists, re-renders, and clears the input.
+   * @param {string} description
+   */
+  addTask(description) {
+    const errorEl = document.getElementById('task-error');
 
-function normalizeUrl(url) {
-  url = url.trim();
-  if (url && !/^https?:\/\//i.test(url)) {
-    url = 'https://' + url;
-  }
-  return url;
-}
+    if (!this.validate(description)) {
+      if (errorEl) {
+        errorEl.textContent = 'Task description cannot be empty.';
+        errorEl.hidden = false;
+      }
+      return;
+    }
 
-function renderLinks() {
-  const links = loadLinks();
-  linksGrid.innerHTML = '';
+    if (this.isDuplicate(description)) {
+      if (errorEl) {
+        errorEl.textContent = 'This task already exists';
+        errorEl.hidden = false;
+      }
+      return;
+    }
 
-  if (links.length === 0) {
-    linksGrid.innerHTML = '<p class="links-empty">No links yet. Add your favourites above!</p>';
-    return;
-  }
+    if (errorEl) {
+      errorEl.hidden = true;
+      errorEl.textContent = '';
+    }
 
-  links.forEach(link => {
-    const chip = document.createElement('a');
-    chip.className = 'link-chip';
-    chip.href      = link.url;
-    chip.target    = '_blank';
-    chip.rel       = 'noopener noreferrer';
+    const id =
+      typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function'
+        ? crypto.randomUUID()
+        : Date.now().toString() + Math.random();
 
-    const label = document.createElement('span');
-    label.className   = 'link-chip-label';
-    label.textContent = link.name || link.url;
-
-    const delBtn = document.createElement('button');
-    delBtn.className   = 'link-chip-delete';
-    delBtn.textContent = '×';
-    delBtn.setAttribute('aria-label', `Remove link: ${link.name}`);
-    delBtn.addEventListener('click', e => {
-      e.preventDefault();
-      saveLinks(loadLinks().filter(l => l.id !== link.id));
-      renderLinks();
+    this.state.tasks.push({
+      id,
+      description: description.trim(),
+      completed: false,
     });
 
-    chip.appendChild(label);
-    chip.appendChild(delBtn);
-    linksGrid.appendChild(chip);
-  });
-}
+    StorageModule.saveTasks(this.state.tasks);
+    this.render();
 
-function addLink() {
-  const name = linkNameInput.value.trim();
-  const url  = normalizeUrl(linkUrlInput.value);
-  if (!url) return;
+    const inputEl = document.getElementById('task-input');
+    if (inputEl) inputEl.value = '';
+  },
 
-  try {
-    new URL(url);
-  } catch {
-    linkUrlInput.focus();
-    linkUrlInput.style.borderColor = 'var(--danger)';
-    setTimeout(() => { linkUrlInput.style.borderColor = ''; }, 1500);
-    return;
-  }
+  /**
+   * Validates newText; on failure shows an inline error and retains previous
+   * text. On success updates the task description, persists, and re-renders.
+   * @param {string} id
+   * @param {string} newText
+   */
+  editTask(id, newText) {
+    if (!this.validate(newText)) {
+      // Show inline error on the matching task item
+      const li = document.querySelector(`.task-item[data-id="${id}"]`);
+      if (li) {
+        let inlineError = li.querySelector('.task-inline-error');
+        if (!inlineError) {
+          inlineError = document.createElement('span');
+          inlineError.className = 'task-inline-error error-msg';
+          li.appendChild(inlineError);
+        }
+        inlineError.textContent = 'Description cannot be empty.';
+        inlineError.hidden = false;
 
-  const links = loadLinks();
-  links.push({ id: Date.now(), name: name || url, url });
-  saveLinks(links);
-  linkNameInput.value = '';
-  linkUrlInput.value  = '';
-  renderLinks();
-}
+        // Restore the edit input to the previous description
+        const editInput = li.querySelector('.task-edit-input');
+        const task = this.state.tasks.find((t) => t.id === id);
+        if (editInput && task) {
+          editInput.value = task.description;
+        }
+      }
+      return;
+    }
 
-linkAddBtn.addEventListener('click', addLink);
-linkUrlInput.addEventListener('keydown',  e => { if (e.key === 'Enter') addLink(); });
-linkNameInput.addEventListener('keydown', e => { if (e.key === 'Enter') addLink(); });
+    const task = this.state.tasks.find((t) => t.id === id);
+    if (task) {
+      task.description = newText.trim();
+      StorageModule.saveTasks(this.state.tasks);
+      this.render();
+    }
+  },
 
-renderLinks();
+  /**
+   * Flips the completed boolean on the matching task, persists, and re-renders.
+   * @param {string} id
+   */
+  toggleTask(id) {
+    const task = this.state.tasks.find((t) => t.id === id);
+    if (task) {
+      task.completed = !task.completed;
+      StorageModule.saveTasks(this.state.tasks);
+      this.render();
+    }
+  },
+
+  /**
+   * Removes the task with the given id, persists, and re-renders.
+   * @param {string} id
+   */
+  deleteTask(id) {
+    this.state.tasks = this.state.tasks.filter((t) => t.id !== id);
+    StorageModule.saveTasks(this.state.tasks);
+    this.render();
+  },
+
+  /**
+   * Loads tasks from storage, renders, and wires up event listeners.
+   * Uses event delegation on #tasks-container for toggle/edit/save/delete.
+   */
+  init() {
+    this.state.tasks = StorageModule.loadTasks();
+    this.render();
+
+    // Form submit — add task
+    const form = document.getElementById('task-form');
+    if (form) {
+      form.addEventListener('submit', (e) => {
+        e.preventDefault();
+        const inputEl = document.getElementById('task-input');
+        if (inputEl) {
+          this.addTask(inputEl.value);
+        }
+      });
+    }
+
+    // Event delegation on #tasks-container
+    const container = document.getElementById('tasks-container');
+    if (container) {
+      container.addEventListener('click', (e) => {
+        const li = e.target.closest('.task-item');
+        if (!li) return;
+        const id = li.dataset.id;
+
+        // Toggle checkbox
+        if (e.target.classList.contains('task-toggle')) {
+          this.toggleTask(id);
+          return;
+        }
+
+        // Edit button — switch to edit mode
+        if (e.target.classList.contains('task-edit-btn')) {
+          const span = li.querySelector('.task-text');
+          const editInput = li.querySelector('.task-edit-input');
+          const editBtn = li.querySelector('.task-edit-btn');
+          const saveBtn = li.querySelector('.task-save-btn');
+
+          if (span) span.hidden = true;
+          if (editInput) {
+            editInput.hidden = false;
+            editInput.focus();
+          }
+          if (editBtn) editBtn.hidden = true;
+          if (saveBtn) saveBtn.hidden = false;
+          return;
+        }
+
+        // Save button — commit edit
+        if (e.target.classList.contains('task-save-btn')) {
+          const editInput = li.querySelector('.task-edit-input');
+          if (editInput) {
+            this.editTask(id, editInput.value);
+          }
+          return;
+        }
+
+        // Delete button
+        if (e.target.classList.contains('task-delete-btn')) {
+          this.deleteTask(id);
+          return;
+        }
+      });
+    }
+  },
+};
+
+// =============================================================================
+// QuickLinksModule — add and delete URL shortcuts; persist to localStorage
+// =============================================================================
+const QuickLinksModule = {
+  state: {
+    links: [],
+  },
+
+  /**
+   * Pure function: returns false if the trimmed label is empty.
+   * @param {string} label
+   * @returns {boolean}
+   */
+  validateLabel(label) {
+    return label.trim().length > 0;
+  },
+
+  /**
+   * Pure function: returns false if the URL does not start with "http://" or
+   * "https://".
+   * @param {string} url
+   * @returns {boolean}
+   */
+  validateUrl(url) {
+    return url.startsWith('http://') || url.startsWith('https://');
+  },
+
+  /**
+   * Rebuilds #links-container from state.links.
+   * Each entry is a .link-item div containing an <a> with target="_blank"
+   * rel="noopener noreferrer" and a .link-delete-btn button.
+   */
+  render() {
+    const container = document.getElementById('links-container');
+    if (!container) return;
+
+    container.innerHTML = '';
+
+    this.state.links.forEach((link) => {
+      const div = document.createElement('div');
+      div.className = 'link-item';
+      div.dataset.id = link.id;
+
+      const a = document.createElement('a');
+      a.href = link.url;
+      a.target = '_blank';
+      a.rel = 'noopener noreferrer';
+      a.className = 'link-btn';
+      a.textContent = link.label;
+
+      const deleteBtn = document.createElement('button');
+      deleteBtn.className = 'link-delete-btn';
+      deleteBtn.textContent = '×';
+
+      div.appendChild(a);
+      div.appendChild(deleteBtn);
+
+      container.appendChild(div);
+    });
+  },
+
+  /**
+   * Validates label and URL; on any failure shows #link-error with an
+   * appropriate message. On success generates an ID, pushes the new link to
+   * state.links, persists, re-renders, and clears the form inputs.
+   * @param {string} label
+   * @param {string} url
+   */
+  addLink(label, url) {
+    const errorEl = document.getElementById('link-error');
+
+    if (!this.validateLabel(label)) {
+      if (errorEl) {
+        errorEl.textContent = 'Link label cannot be empty.';
+        errorEl.hidden = false;
+      }
+      return;
+    }
+
+    if (!this.validateUrl(url)) {
+      if (errorEl) {
+        errorEl.textContent = 'URL must start with "http://" or "https://".';
+        errorEl.hidden = false;
+      }
+      return;
+    }
+
+    if (errorEl) {
+      errorEl.hidden = true;
+      errorEl.textContent = '';
+    }
+
+    const id =
+      typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function'
+        ? crypto.randomUUID()
+        : Date.now().toString() + Math.random();
+
+    this.state.links.push({
+      id,
+      label: label.trim(),
+      url,
+    });
+
+    StorageModule.saveLinks(this.state.links);
+    this.render();
+
+    const labelEl = document.getElementById('link-label');
+    const urlEl = document.getElementById('link-url');
+    if (labelEl) labelEl.value = '';
+    if (urlEl) urlEl.value = '';
+  },
+
+  /**
+   * Removes the link with the given id, persists, and re-renders.
+   * @param {string} id
+   */
+  deleteLink(id) {
+    this.state.links = this.state.links.filter((l) => l.id !== id);
+    StorageModule.saveLinks(this.state.links);
+    this.render();
+  },
+
+  /**
+   * Loads links from storage, renders, and wires up event listeners.
+   * Uses event delegation on #links-container for delete actions.
+   */
+  init() {
+    this.state.links = StorageModule.loadLinks();
+    this.render();
+
+    // Form submit — add link
+    const form = document.getElementById('link-form');
+    if (form) {
+      form.addEventListener('submit', (e) => {
+        e.preventDefault();
+        const labelEl = document.getElementById('link-label');
+        const urlEl = document.getElementById('link-url');
+        if (labelEl && urlEl) {
+          this.addLink(labelEl.value, urlEl.value);
+        }
+      });
+    }
+
+    // Event delegation on #links-container for delete actions
+    const container = document.getElementById('links-container');
+    if (container) {
+      container.addEventListener('click', (e) => {
+        if (e.target.classList.contains('link-delete-btn')) {
+          const div = e.target.closest('.link-item');
+          if (div) {
+            this.deleteLink(div.dataset.id);
+          }
+        }
+      });
+    }
+  },
+};
+
+// =============================================================================
+// Initialisation — wire all modules together on DOMContentLoaded
+// =============================================================================
+// All modules are defined as plain objects on the global scope (no ES module
+// syntax) so that the file works when opened via the file:// protocol.
+// Only these four module names are exposed globally; no other state leaks out.
+//
+// Requirements: 6.4, 7.2, 7.3
+document.addEventListener('DOMContentLoaded', function () {
+  GreetingModule.init();
+  TimerModule.init();
+  TaskListModule.init();
+  QuickLinksModule.init();
+});

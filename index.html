@@ -1,145 +1,65 @@
 <!DOCTYPE html>
-<html lang="en" data-theme="dark">
-<head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Personal Dashboard</title>
-  <link rel="stylesheet" href="css/style.css" />
-</head>
-<body>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>To-Do List Dashboard</title>
+    <link rel="stylesheet" href="css/style.css" />
+  </head>
+  <body>
+    <main id="dashboard">
 
-  <!-- Top bar: theme toggle -->
-  <div class="topbar">
-    <button class="btn-theme-toggle" id="theme-toggle" aria-label="Toggle light/dark mode">
-      <span class="theme-icon" id="theme-icon">☀️</span>
-      <span class="theme-label" id="theme-label">Light mode</span>
-    </button>
-  </div>
-
-  <!-- Greeting Section -->
-  <header class="greeting-section">
-    <div class="greeting-time" id="current-time">00:00:00</div>
-    <div class="greeting-date" id="current-date"></div>
-    <h1 class="greeting-message" id="greeting-message">Good morning!</h1>
-    <div class="name-row">
-      <span class="name-display" id="name-display"></span>
-      <button class="btn-inline" id="name-edit-btn" aria-label="Set your name">✏️ Set name</button>
-    </div>
-  </header>
-
-  <main class="dashboard">
-
-    <!-- Focus Timer -->
-    <section class="card timer-card">
-      <div class="card-header">
-        <h2 class="card-title">Focus Timer</h2>
-        <button class="btn-inline" id="timer-duration-btn" aria-label="Change timer duration">⚙️ <span id="timer-duration-label">25 min</span></button>
-      </div>
-      <div class="timer-display" id="timer-display">25:00</div>
-      <div class="timer-controls">
-        <button class="btn btn-primary" id="timer-start">Start</button>
-        <button class="btn btn-secondary" id="timer-stop">Stop</button>
-        <button class="btn btn-ghost" id="timer-reset">Reset</button>
-      </div>
-    </section>
-
-    <!-- To-Do List -->
-    <section class="card todo-card">
-      <div class="card-header">
-        <h2 class="card-title">To-Do List</h2>
-        <div class="sort-row">
-          <label class="sort-label" for="todo-sort">Sort:</label>
-          <select class="sort-select" id="todo-sort" aria-label="Sort tasks">
-            <option value="added">Added</option>
-            <option value="alpha">A → Z</option>
-            <option value="done">Done last</option>
-          </select>
+      <!-- Greeting Panel -->
+      <section id="greeting-panel">
+        <div id="greeting-text">Good Morning</div>
+        <div id="current-time">08:30</div>
+        <div id="current-date">Monday, July 14, 2025</div>
+        <div id="greeting-name-controls">
+          <input id="greeting-name-input" type="text" placeholder="Enter your name..." />
+          <button id="greeting-name-save">Save</button>
+          <button id="greeting-name-clear" hidden>Clear</button>
         </div>
-      </div>
-      <div class="todo-input-row">
-        <input
-          type="text"
-          id="todo-input"
-          class="text-input"
-          placeholder="Add a new task..."
-          maxlength="120"
-        />
-        <button class="btn btn-primary" id="todo-add">Add</button>
-      </div>
-      <ul class="todo-list" id="todo-list"></ul>
-    </section>
+      </section>
 
-    <!-- Quick Links -->
-    <section class="card links-card">
-      <h2 class="card-title">Quick Links</h2>
-      <div class="links-input-row">
-        <input
-          type="text"
-          id="link-name-input"
-          class="text-input"
-          placeholder="Label"
-          maxlength="30"
-        />
-        <input
-          type="url"
-          id="link-url-input"
-          class="text-input"
-          placeholder="https://example.com"
-        />
-        <button class="btn btn-primary" id="link-add">Add</button>
-      </div>
-      <div class="links-grid" id="links-grid"></div>
-    </section>
+      <!-- Focus Timer -->
+      <section id="focus-timer">
+        <div id="timer-display">25:00</div>
+        <div id="timer-controls">
+          <button id="timer-start">Start</button>
+          <button id="timer-stop">Stop</button>
+          <button id="timer-reset">Reset</button>
+        </div>
+        <div id="timer-duration-controls">
+          <label for="timer-duration-input">Duration (minutes):</label>
+          <input id="timer-duration-input" type="number" min="1" max="120" value="25" />
+          <button id="timer-duration-save">Set</button>
+          <span id="timer-duration-error" class="error-msg" hidden></span>
+        </div>
+        <div id="timer-notification" hidden>Time's up!</div>
+      </section>
 
-  </main>
+      <!-- Task List -->
+      <section id="task-list">
+        <form id="task-form">
+          <input id="task-input" type="text" placeholder="Add a task..." />
+          <button type="submit">Add</button>
+          <span id="task-error" class="error-msg" hidden></span>
+        </form>
+        <ul id="tasks-container"></ul>
+      </section>
 
-  <!-- Edit Task Modal -->
-  <div class="modal-overlay" id="edit-modal" role="dialog" aria-modal="true" aria-labelledby="edit-modal-title">
-    <div class="modal">
-      <h3 class="modal-title" id="edit-modal-title">Edit Task</h3>
-      <input type="text" id="edit-input" class="text-input" maxlength="120" />
-      <div class="modal-actions">
-        <button class="btn btn-primary" id="edit-save">Save</button>
-        <button class="btn btn-ghost" id="edit-cancel">Cancel</button>
-      </div>
-    </div>
-  </div>
+      <!-- Quick Links -->
+      <section id="quick-links">
+        <form id="link-form">
+          <input id="link-label" type="text" placeholder="Label" />
+          <input id="link-url" type="text" placeholder="https://..." />
+          <button type="submit">Add Link</button>
+          <span id="link-error" class="error-msg" hidden></span>
+        </form>
+        <div id="links-container"></div>
+      </section>
 
-  <!-- Set Name Modal -->
-  <div class="modal-overlay" id="name-modal" role="dialog" aria-modal="true" aria-labelledby="name-modal-title">
-    <div class="modal">
-      <h3 class="modal-title" id="name-modal-title">What's your name?</h3>
-      <input type="text" id="name-input" class="text-input" placeholder="Enter your name" maxlength="40" />
-      <div class="modal-actions">
-        <button class="btn btn-primary" id="name-save">Save</button>
-        <button class="btn btn-ghost" id="name-cancel">Cancel</button>
-      </div>
-    </div>
-  </div>
-
-  <!-- Change Timer Duration Modal -->
-  <div class="modal-overlay" id="duration-modal" role="dialog" aria-modal="true" aria-labelledby="duration-modal-title">
-    <div class="modal">
-      <h3 class="modal-title" id="duration-modal-title">Set Timer Duration</h3>
-      <div class="duration-presets">
-        <button class="btn btn-ghost preset-btn" data-minutes="15">15 min</button>
-        <button class="btn btn-ghost preset-btn" data-minutes="20">20 min</button>
-        <button class="btn btn-ghost preset-btn" data-minutes="25">25 min</button>
-        <button class="btn btn-ghost preset-btn" data-minutes="30">30 min</button>
-        <button class="btn btn-ghost preset-btn" data-minutes="45">45 min</button>
-        <button class="btn btn-ghost preset-btn" data-minutes="60">60 min</button>
-      </div>
-      <div class="duration-custom-row">
-        <label class="duration-custom-label" for="duration-custom-input">Custom (minutes):</label>
-        <input type="number" id="duration-custom-input" class="text-input duration-custom-input" min="1" max="180" placeholder="e.g. 50" />
-      </div>
-      <div class="modal-actions">
-        <button class="btn btn-primary" id="duration-save">Set</button>
-        <button class="btn btn-ghost" id="duration-cancel">Cancel</button>
-      </div>
-    </div>
-  </div>
-
-  <script src="js/app.js"></script>
-</body>
+    </main>
+    <script src="js/app.js"></script>
+  </body>
 </html>

@@ -1,676 +1,626 @@
-/* =============================================
-   CSS Custom Properties — Dark (default)
-   ============================================= */
-:root,
-[data-theme="dark"] {
-  --bg: #0f1117;
-  --surface: #1a1d27;
-  --surface-hover: #22263a;
-  --border: #2e3248;
-  --accent: #6c63ff;
-  --accent-hover: #574fd6;
-  --danger: #e05c5c;
-  --danger-hover: #c44a4a;
-  --success: #4caf7d;
-  --text-primary: #e8eaf0;
-  --text-secondary: #8b90a8;
-  --text-muted: #555a72;
-  --shadow: 0 4px 24px rgba(0, 0, 0, 0.4);
-}
-
-/* =============================================
-   CSS Custom Properties — Light
-   ============================================= */
-[data-theme="light"] {
-  --bg: #f4f5f9;
-  --surface: #ffffff;
-  --surface-hover: #eef0f7;
-  --border: #d4d8e8;
-  --accent: #5b52e8;
-  --accent-hover: #4840cc;
-  --danger: #d94f4f;
-  --danger-hover: #b83c3c;
-  --success: #3a9e68;
-  --text-primary: #1a1d2e;
-  --text-secondary: #5a5f7a;
-  --text-muted: #9499b5;
-  --shadow: 0 4px 24px rgba(0, 0, 0, 0.08);
-}
-
-/* =============================================
-   Shared tokens (theme-independent)
-   ============================================= */
+/* ============================================================
+   CSS Custom Properties (Design Tokens)
+   ============================================================ */
 :root {
-  --radius: 12px;
-  --radius-sm: 8px;
-  --transition: 0.18s ease;
-  --font: 'Segoe UI', system-ui, -apple-system, sans-serif;
+  /* Colors */
+  --color-bg: #f0f2f5;
+  --color-surface: #ffffff;
+  --color-surface-alt: #f8f9fa;
+  --color-border: #e0e4ea;
+  --color-text-primary: #1a1d23;
+  --color-text-secondary: #5a6070;
+  --color-text-muted: #8a92a0;
+  --color-accent: #4f6ef7;
+  --color-accent-hover: #3a57e8;
+  --color-success: #2ecc71;
+  --color-danger: #e74c3c;
+  --color-danger-hover: #c0392b;
+  --color-error: #e74c3c;
+
+  /* Spacing */
+  --space-xs: 0.25rem;   /* 4px */
+  --space-sm: 0.5rem;    /* 8px */
+  --space-md: 1rem;      /* 16px */
+  --space-lg: 1.5rem;    /* 24px */
+  --space-xl: 2rem;      /* 32px */
+  --space-2xl: 3rem;     /* 48px */
+
+  /* Typography */
+  --font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  --font-size-xs: 0.75rem;    /* 12px */
+  --font-size-sm: 0.875rem;   /* 14px */
+  --font-size-base: 1rem;     /* 16px */
+  --font-size-md: 1.125rem;   /* 18px */
+  --font-size-lg: 1.25rem;    /* 20px */
+  --font-size-xl: 1.5rem;     /* 24px */
+  --font-size-2xl: 2rem;      /* 32px */
+  --font-size-3xl: 2.5rem;    /* 40px */
+
+  --font-weight-normal: 400;
+  --font-weight-medium: 500;
+  --font-weight-semibold: 600;
+  --font-weight-bold: 700;
+
+  --line-height-tight: 1.2;
+  --line-height-base: 1.5;
+
+  /* Borders & Radius */
+  --radius-sm: 4px;
+  --radius-md: 8px;
+  --radius-lg: 12px;
+
+  /* Shadows */
+  --shadow-sm: 0 1px 3px rgba(0, 0, 0, 0.08);
+  --shadow-md: 0 4px 12px rgba(0, 0, 0, 0.10);
+
+  /* Layout */
+  --panel-gap: var(--space-lg);
+  --panel-padding: var(--space-lg);
 }
 
-/* =============================================
-   Reset & Base
-   ============================================= */
-*, *::before, *::after {
+/* ============================================================
+   CSS Reset / Base Styles
+   ============================================================ */
+*,
+*::before,
+*::after {
   box-sizing: border-box;
   margin: 0;
   padding: 0;
 }
 
+html {
+  font-size: 16px;
+  -webkit-text-size-adjust: 100%;
+}
+
 body {
-  font-family: var(--font);
-  background-color: var(--bg);
-  color: var(--text-primary);
+  font-family: var(--font-family);
+  font-size: var(--font-size-base);
+  font-weight: var(--font-weight-normal);
+  line-height: var(--line-height-base);
+  color: var(--color-text-primary);
+  background-color: var(--color-bg);
   min-height: 100vh;
-  padding: 0 16px 48px;
-  line-height: 1.5;
-  transition: background-color 0.25s ease, color 0.25s ease;
+  padding: var(--space-xl) var(--space-lg);
 }
 
-/* =============================================
-   Top Bar (theme toggle)
-   ============================================= */
-.topbar {
-  display: flex;
-  justify-content: flex-end;
-  align-items: center;
-  max-width: 1100px;
-  margin: 0 auto;
-  padding: 14px 0 0;
+h1, h2, h3, h4, h5, h6 {
+  line-height: var(--line-height-tight);
+  font-weight: var(--font-weight-semibold);
 }
 
-.btn-theme-toggle {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  background: var(--surface);
-  border: 1px solid var(--border);
-  border-radius: 999px;
-  padding: 6px 14px;
-  font-size: 0.82rem;
-  font-weight: 600;
-  color: var(--text-secondary);
+ul, ol {
+  list-style: none;
+}
+
+a {
+  color: inherit;
+  text-decoration: none;
+}
+
+button {
+  font-family: inherit;
+  font-size: inherit;
   cursor: pointer;
-  font-family: var(--font);
-  transition: background var(--transition), border-color var(--transition), color var(--transition);
-}
-
-.btn-theme-toggle:hover {
-  background: var(--surface-hover);
-  color: var(--text-primary);
-  border-color: var(--accent);
-}
-
-.theme-icon {
-  font-size: 1rem;
-  line-height: 1;
-}
-
-/* =============================================
-   Greeting Section
-   ============================================= */
-.greeting-section {
-  text-align: center;
-  padding: 32px 16px 28px;
-  max-width: 700px;
-  margin: 0 auto 32px;
-}
-
-.greeting-time {
-  font-size: clamp(2.8rem, 8vw, 5rem);
-  font-weight: 700;
-  letter-spacing: 0.04em;
-  color: var(--text-primary);
-  font-variant-numeric: tabular-nums;
-  line-height: 1;
-}
-
-.greeting-date {
-  font-size: 1rem;
-  color: var(--text-secondary);
-  margin-top: 8px;
-  letter-spacing: 0.02em;
-}
-
-.greeting-message {
-  font-size: clamp(1.2rem, 3vw, 1.6rem);
-  font-weight: 500;
-  color: var(--accent);
-  margin-top: 12px;
-}
-
-/* Name row below greeting */
-.name-row {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  margin-top: 10px;
-}
-
-.name-display {
-  font-size: 0.95rem;
-  color: var(--text-secondary);
-  font-style: italic;
-}
-
-/* =============================================
-   Inline text button (small, no background)
-   ============================================= */
-.btn-inline {
-  background: none;
   border: none;
-  color: var(--text-muted);
-  font-size: 0.78rem;
-  font-family: var(--font);
-  cursor: pointer;
-  padding: 2px 6px;
-  border-radius: var(--radius-sm);
-  transition: color var(--transition), background var(--transition);
+  background: none;
 }
 
-.btn-inline:hover {
-  color: var(--accent);
-  background: var(--surface-hover);
+input {
+  font-family: inherit;
+  font-size: inherit;
 }
 
-/* =============================================
-   Dashboard Grid
-   ============================================= */
-.dashboard {
+/* ============================================================
+   Dashboard Grid Layout — Multi-column (≥ 768px)
+   ============================================================ */
+#dashboard {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
-  gap: 20px;
+  grid-template-columns: 1fr 1fr;
+  grid-template-rows: auto auto;
+  gap: var(--panel-gap);
   max-width: 1100px;
   margin: 0 auto;
 }
 
-/* =============================================
-   Card
-   ============================================= */
-.card {
-  background: var(--surface);
-  border: 1px solid var(--border);
-  border-radius: var(--radius);
-  padding: 24px;
-  box-shadow: var(--shadow);
-  transition: background var(--transition), border-color var(--transition);
+/* Panel base styles */
+#dashboard > section {
+  background-color: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  padding: var(--panel-padding);
+  box-shadow: var(--shadow-sm);
 }
 
-.card-header {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  margin-bottom: 20px;
+/* ============================================================
+   Responsive Layout — Single-column (< 768px)
+   ============================================================ */
+@media (max-width: 767px) {
+  body {
+    padding: var(--space-md);
+  }
+
+  #dashboard {
+    grid-template-columns: 1fr;
+    grid-template-rows: auto;
+    gap: var(--space-md);
+  }
 }
 
-.card-title {
-  font-size: 0.75rem;
-  font-weight: 600;
-  text-transform: uppercase;
-  letter-spacing: 0.1em;
-  color: var(--text-muted);
-  /* no bottom margin — card-header handles spacing */
+/* ============================================================
+   Typography Hierarchy
+   ============================================================ */
+
+/* Panel headings (used by component styles in Task 10) */
+.panel-title {
+  font-size: var(--font-size-lg);
+  font-weight: var(--font-weight-semibold);
+  color: var(--color-text-primary);
+  margin-bottom: var(--space-md);
 }
 
-/* When card-title is used without card-header wrapper */
-.card > .card-title:first-child {
-  margin-bottom: 20px;
+/* Secondary / label text */
+.text-secondary {
+  color: var(--color-text-secondary);
+  font-size: var(--font-size-sm);
 }
 
-/* =============================================
-   Buttons
-   ============================================= */
+/* Muted / helper text */
+.text-muted {
+  color: var(--color-text-muted);
+  font-size: var(--font-size-xs);
+}
+
+/* ============================================================
+   Shared Form Elements
+   ============================================================ */
+input[type="text"] {
+  width: 100%;
+  padding: var(--space-sm) var(--space-md);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  background-color: var(--color-surface-alt);
+  color: var(--color-text-primary);
+  font-size: var(--font-size-base);
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+input[type="text"]:focus {
+  outline: none;
+  border-color: var(--color-accent);
+  box-shadow: 0 0 0 3px rgba(79, 110, 247, 0.15);
+}
+
+input[type="text"]::placeholder {
+  color: var(--color-text-muted);
+}
+
+/* ============================================================
+   Shared Button Styles
+   ============================================================ */
 .btn {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 6px;
-  padding: 8px 18px;
-  border: none;
-  border-radius: var(--radius-sm);
-  font-size: 0.875rem;
-  font-weight: 600;
-  cursor: pointer;
-  transition: background var(--transition), transform var(--transition), color var(--transition);
-  white-space: nowrap;
-  font-family: var(--font);
+  padding: var(--space-sm) var(--space-md);
+  border-radius: var(--radius-md);
+  font-weight: var(--font-weight-medium);
+  font-size: var(--font-size-sm);
+  transition: background-color 0.15s ease, color 0.15s ease, box-shadow 0.15s ease;
 }
 
-.btn:active {
-  transform: scale(0.97);
+.btn:focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 2px;
 }
 
 .btn-primary {
-  background: var(--accent);
-  color: #fff;
+  background-color: var(--color-accent);
+  color: #ffffff;
 }
 
 .btn-primary:hover {
-  background: var(--accent-hover);
+  background-color: var(--color-accent-hover);
 }
 
-.btn-secondary {
-  background: var(--surface-hover);
-  color: var(--text-primary);
-  border: 1px solid var(--border);
+.btn-danger {
+  background-color: var(--color-danger);
+  color: #ffffff;
 }
 
-.btn-secondary:hover {
-  background: var(--border);
+.btn-danger:hover {
+  background-color: var(--color-danger-hover);
 }
 
-.btn-ghost {
-  background: transparent;
-  color: var(--text-secondary);
-  border: 1px solid var(--border);
+/* ============================================================
+   Error / Validation Messages
+   ============================================================ */
+.error-msg {
+  display: block;
+  color: var(--color-error);
+  font-size: var(--font-size-xs);
+  margin-top: var(--space-xs);
 }
 
-.btn-ghost:hover {
-  background: var(--surface-hover);
-  color: var(--text-primary);
+/* ============================================================
+   Accessibility — Focus Styles
+   ============================================================ */
+:focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 2px;
 }
 
-.btn-icon {
-  background: transparent;
-  border: none;
-  color: var(--text-muted);
-  padding: 4px 8px;
-  font-size: 0.85rem;
-  cursor: pointer;
-  transition: color var(--transition);
-  font-family: var(--font);
-}
-
-.btn-icon:hover {
-  color: var(--text-primary);
-}
-
-/* =============================================
-   Text Input
-   ============================================= */
-.text-input {
-  background: var(--bg);
-  border: 1px solid var(--border);
-  border-radius: var(--radius-sm);
-  color: var(--text-primary);
-  font-size: 0.9rem;
-  padding: 8px 12px;
-  font-family: var(--font);
-  transition: border-color var(--transition), background var(--transition), color var(--transition);
-  width: 100%;
-}
-
-.text-input:focus {
+/* Remove default focus ring for mouse users */
+:focus:not(:focus-visible) {
   outline: none;
-  border-color: var(--accent);
 }
 
-.text-input::placeholder {
-  color: var(--text-muted);
-}
-
-/* =============================================
-   Focus Timer
-   ============================================= */
-.timer-card {
+/* ============================================================
+   Greeting Panel
+   ============================================================ */
+#greeting-panel {
   display: flex;
   flex-direction: column;
   align-items: center;
+  justify-content: center;
+  text-align: center;
+  gap: var(--space-sm);
 }
 
-.timer-card .card-header {
-  align-self: stretch;
+#current-time {
+  font-size: var(--font-size-3xl);
+  font-weight: var(--font-weight-bold);
+  color: var(--color-text-primary);
+  line-height: var(--line-height-tight);
+  letter-spacing: -0.02em;
 }
 
-.timer-display {
-  font-size: clamp(3rem, 10vw, 5.5rem);
-  font-weight: 700;
-  font-variant-numeric: tabular-nums;
-  letter-spacing: 0.04em;
-  color: var(--text-primary);
-  margin: 12px 0 24px;
-  line-height: 1;
+#greeting-text {
+  font-size: var(--font-size-xl);
+  font-weight: var(--font-weight-semibold);
+  color: var(--color-accent);
 }
 
-.timer-display.running {
-  color: var(--accent);
+#current-date {
+  font-size: var(--font-size-md);
+  color: var(--color-text-secondary);
 }
 
-.timer-display.finished {
-  color: var(--success);
-}
-
-.timer-controls {
+/* ============================================================
+   Focus Timer
+   ============================================================ */
+#focus-timer {
   display: flex;
-  gap: 10px;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-md);
+  text-align: center;
+}
+
+#timer-display {
+  font-size: var(--font-size-3xl);
+  font-weight: var(--font-weight-bold);
+  color: var(--color-text-primary);
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.02em;
+  line-height: var(--line-height-tight);
+}
+
+#timer-controls {
+  display: flex;
+  gap: var(--space-sm);
   flex-wrap: wrap;
   justify-content: center;
 }
 
-/* =============================================
-   To-Do List
-   ============================================= */
-.sort-row {
-  display: flex;
-  align-items: center;
-  gap: 6px;
+#timer-start,
+#timer-stop,
+#timer-reset {
+  padding: var(--space-sm) var(--space-lg);
+  border-radius: var(--radius-md);
+  font-weight: var(--font-weight-medium);
+  font-size: var(--font-size-sm);
+  transition: background-color 0.15s ease, color 0.15s ease;
 }
 
-.sort-label {
-  font-size: 0.75rem;
-  color: var(--text-muted);
+#timer-start {
+  background-color: var(--color-accent);
+  color: #ffffff;
 }
 
-.sort-select {
-  background: var(--bg);
-  border: 1px solid var(--border);
-  border-radius: var(--radius-sm);
-  color: var(--text-secondary);
-  font-size: 0.78rem;
-  font-family: var(--font);
-  padding: 3px 8px;
-  cursor: pointer;
-  transition: border-color var(--transition), background var(--transition);
+#timer-start:hover {
+  background-color: var(--color-accent-hover);
 }
 
-.sort-select:focus {
-  outline: none;
-  border-color: var(--accent);
+#timer-stop {
+  background-color: var(--color-surface-alt);
+  color: var(--color-text-primary);
+  border: 1px solid var(--color-border);
 }
 
-.todo-input-row {
-  display: flex;
-  gap: 8px;
-  margin-bottom: 16px;
+#timer-stop:hover {
+  background-color: var(--color-border);
 }
 
-.todo-input-row .text-input {
-  flex: 1;
+#timer-reset {
+  background-color: var(--color-surface-alt);
+  color: var(--color-text-secondary);
+  border: 1px solid var(--color-border);
 }
 
-.todo-list {
-  list-style: none;
+#timer-reset:hover {
+  background-color: var(--color-border);
+  color: var(--color-text-primary);
+}
+
+#timer-notification {
+  background-color: var(--color-success);
+  color: #ffffff;
+  font-weight: var(--font-weight-semibold);
+  font-size: var(--font-size-md);
+  padding: var(--space-sm) var(--space-lg);
+  border-radius: var(--radius-md);
+  text-align: center;
+}
+
+/* When #timer-notification has the `hidden` attribute it is not shown.
+   When `hidden` is removed by JS, the element displays as a block. */
+#timer-notification:not([hidden]) {
+  display: block;
+}
+
+/* ============================================================
+   Task List
+   ============================================================ */
+#task-list {
   display: flex;
   flex-direction: column;
-  gap: 8px;
-  max-height: 340px;
-  overflow-y: auto;
-  padding-right: 4px;
+  gap: var(--space-md);
 }
 
-.todo-list::-webkit-scrollbar {
-  width: 4px;
+#task-form {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-sm);
+  align-items: flex-start;
 }
 
-.todo-list::-webkit-scrollbar-track {
-  background: transparent;
+#task-form #task-input {
+  flex: 1 1 0;
+  min-width: 0;
 }
 
-.todo-list::-webkit-scrollbar-thumb {
-  background: var(--border);
-  border-radius: 4px;
+#task-form button[type="submit"] {
+  flex-shrink: 0;
+  padding: var(--space-sm) var(--space-md);
+  background-color: var(--color-accent);
+  color: #ffffff;
+  border-radius: var(--radius-md);
+  font-weight: var(--font-weight-medium);
+  font-size: var(--font-size-sm);
+  transition: background-color 0.15s ease;
 }
 
-.todo-item {
+#task-form button[type="submit"]:hover {
+  background-color: var(--color-accent-hover);
+}
+
+#task-error {
+  flex-basis: 100%;
+}
+
+#tasks-container {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-xs);
+}
+
+.task-item {
   display: flex;
   align-items: center;
-  gap: 10px;
-  background: var(--bg);
-  border: 1px solid var(--border);
-  border-radius: var(--radius-sm);
-  padding: 10px 12px;
-  transition: border-color var(--transition), background var(--transition);
+  gap: var(--space-sm);
+  padding: var(--space-sm) var(--space-md);
+  background-color: var(--color-surface-alt);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  transition: background-color 0.1s ease;
 }
 
-.todo-item:hover {
-  border-color: var(--accent);
+.task-item:hover {
+  background-color: var(--color-border);
 }
 
-.todo-checkbox {
-  appearance: none;
-  -webkit-appearance: none;
-  width: 18px;
-  height: 18px;
-  border: 2px solid var(--border);
-  border-radius: 4px;
+.task-toggle {
+  flex-shrink: 0;
+  width: 1rem;
+  height: 1rem;
+  accent-color: var(--color-accent);
   cursor: pointer;
-  flex-shrink: 0;
-  transition: background var(--transition), border-color var(--transition);
-  position: relative;
 }
 
-.todo-checkbox:checked {
-  background: var(--success);
-  border-color: var(--success);
-}
-
-.todo-checkbox:checked::after {
-  content: '';
-  position: absolute;
-  left: 3px;
-  top: 0px;
-  width: 5px;
-  height: 9px;
-  border: 2px solid #fff;
-  border-top: none;
-  border-left: none;
-  transform: rotate(45deg);
-}
-
-.todo-text {
-  flex: 1;
-  font-size: 0.9rem;
-  color: var(--text-primary);
+.task-text {
+  flex: 1 1 0;
+  min-width: 0;
+  font-size: var(--font-size-base);
+  color: var(--color-text-primary);
   word-break: break-word;
-  transition: color var(--transition);
 }
 
-.todo-item.done .todo-text {
+/* Completed task — strikethrough visual distinction */
+.task-item.completed .task-text {
   text-decoration: line-through;
-  color: var(--text-muted);
+  color: var(--color-text-muted);
 }
 
-.todo-actions {
-  display: flex;
-  gap: 2px;
+.task-edit-input {
+  flex: 1 1 0;
+  min-width: 0;
+}
+
+.task-edit-btn,
+.task-save-btn {
   flex-shrink: 0;
+  padding: var(--space-xs) var(--space-sm);
+  background-color: var(--color-surface-alt);
+  color: var(--color-text-secondary);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-sm);
+  font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-medium);
+  transition: background-color 0.15s ease, color 0.15s ease;
 }
 
-.todo-empty {
-  text-align: center;
-  color: var(--text-muted);
-  font-size: 0.875rem;
-  padding: 24px 0;
+.task-edit-btn:hover,
+.task-save-btn:hover {
+  background-color: var(--color-accent);
+  color: #ffffff;
+  border-color: var(--color-accent);
 }
 
-/* Duplicate warning shake */
-@keyframes shake {
-  0%, 100% { transform: translateX(0); }
-  20%       { transform: translateX(-6px); }
-  40%       { transform: translateX(6px); }
-  60%       { transform: translateX(-4px); }
-  80%       { transform: translateX(4px); }
+.task-delete-btn {
+  flex-shrink: 0;
+  padding: var(--space-xs) var(--space-sm);
+  background-color: transparent;
+  color: var(--color-danger);
+  border: 1px solid transparent;
+  border-radius: var(--radius-sm);
+  font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-medium);
+  transition: background-color 0.15s ease, border-color 0.15s ease;
 }
 
-.input-shake {
-  animation: shake 0.35s ease;
-  border-color: var(--danger) !important;
+.task-delete-btn:hover {
+  background-color: var(--color-danger);
+  color: #ffffff;
+  border-color: var(--color-danger);
 }
 
-/* =============================================
+/* ============================================================
    Quick Links
-   ============================================= */
-.links-input-row {
+   ============================================================ */
+#quick-links {
   display: flex;
-  gap: 8px;
-  margin-bottom: 16px;
-  flex-wrap: wrap;
+  flex-direction: column;
+  gap: var(--space-md);
 }
 
-.links-input-row .text-input:first-child {
-  flex: 0 0 120px;
-}
-
-.links-input-row .text-input:nth-child(2) {
-  flex: 1;
-  min-width: 140px;
-}
-
-.links-grid {
+#link-form {
   display: flex;
   flex-wrap: wrap;
-  gap: 10px;
+  gap: var(--space-sm);
+  align-items: flex-start;
 }
 
-.link-chip {
+#link-label {
+  flex: 1 1 8rem;
+  min-width: 0;
+}
+
+#link-url {
+  flex: 2 1 12rem;
+  min-width: 0;
+}
+
+#link-form button[type="submit"] {
+  flex-shrink: 0;
+  padding: var(--space-sm) var(--space-md);
+  background-color: var(--color-accent);
+  color: #ffffff;
+  border-radius: var(--radius-md);
+  font-weight: var(--font-weight-medium);
+  font-size: var(--font-size-sm);
+  transition: background-color 0.15s ease;
+}
+
+#link-form button[type="submit"]:hover {
+  background-color: var(--color-accent-hover);
+}
+
+#link-error {
+  flex-basis: 100%;
+}
+
+#links-container {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-sm);
+}
+
+.link-item {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
-  background: var(--bg);
-  border: 1px solid var(--border);
-  border-radius: 999px;
-  padding: 6px 14px 6px 12px;
-  font-size: 0.85rem;
-  color: var(--text-primary);
+  gap: var(--space-xs);
+}
+
+/* Link button — looks like a clickable button, not a plain anchor */
+.link-btn {
+  display: inline-flex;
+  align-items: center;
+  padding: var(--space-sm) var(--space-md);
+  background-color: var(--color-accent);
+  color: #ffffff;
+  border-radius: var(--radius-md);
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-medium);
   text-decoration: none;
-  transition: border-color var(--transition), background var(--transition);
-  max-width: 200px;
-}
-
-.link-chip:hover {
-  border-color: var(--accent);
-  background: var(--surface-hover);
-}
-
-.link-chip-label {
+  transition: background-color 0.15s ease;
+  max-width: 12rem;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
-.link-chip-delete {
-  background: none;
-  border: none;
-  color: var(--text-muted);
-  cursor: pointer;
-  font-size: 1rem;
-  line-height: 1;
-  padding: 0;
+.link-btn:hover {
+  background-color: var(--color-accent-hover);
+  color: #ffffff;
+}
+
+.link-btn:focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 2px;
+}
+
+.link-delete-btn {
   flex-shrink: 0;
-  transition: color var(--transition);
-  font-family: var(--font);
-}
-
-.link-chip-delete:hover {
-  color: var(--danger);
-}
-
-.links-empty {
-  color: var(--text-muted);
-  font-size: 0.875rem;
-  padding: 12px 0;
-}
-
-/* =============================================
-   Modal
-   ============================================= */
-.modal-overlay {
-  display: none;
-  position: fixed;
-  inset: 0;
-  background: rgba(0, 0, 0, 0.55);
-  z-index: 100;
+  display: inline-flex;
   align-items: center;
   justify-content: center;
-  padding: 16px;
+  width: 1.5rem;
+  height: 1.5rem;
+  background-color: transparent;
+  color: var(--color-danger);
+  border: 1px solid transparent;
+  border-radius: var(--radius-sm);
+  font-size: var(--font-size-md);
+  line-height: 1;
+  transition: background-color 0.15s ease, border-color 0.15s ease;
 }
 
-.modal-overlay.open {
-  display: flex;
+.link-delete-btn:hover {
+  background-color: var(--color-danger);
+  color: #ffffff;
+  border-color: var(--color-danger);
 }
 
-.modal {
-  background: var(--surface);
-  border: 1px solid var(--border);
-  border-radius: var(--radius);
-  padding: 28px;
-  width: 100%;
-  max-width: 420px;
-  box-shadow: var(--shadow);
-  display: flex;
-  flex-direction: column;
-  gap: 16px;
-  transition: background var(--transition), border-color var(--transition);
+/* ============================================================
+   Accessibility — Additional Interactive Element Focus Styles
+   ============================================================ */
+
+/* Checkboxes */
+.task-toggle:focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 2px;
 }
 
-.modal-title {
-  font-size: 1rem;
-  font-weight: 600;
-  color: var(--text-primary);
+/* All buttons not already covered by :focus-visible global rule */
+button:focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 2px;
 }
 
-.modal-actions {
-  display: flex;
-  gap: 10px;
-  justify-content: flex-end;
-}
-
-/* Duration modal */
-.duration-presets {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-}
-
-.preset-btn {
-  flex: 1 1 auto;
-  min-width: 70px;
-}
-
-.preset-btn.active {
-  background: var(--accent);
-  color: #fff;
-  border-color: var(--accent);
-}
-
-.duration-custom-row {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-}
-
-.duration-custom-label {
-  font-size: 0.85rem;
-  color: var(--text-secondary);
-  white-space: nowrap;
-}
-
-.duration-custom-input {
-  width: 90px;
-  flex-shrink: 0;
-}
-
-/* =============================================
-   Responsive
-   ============================================= */
-@media (max-width: 480px) {
-  .links-input-row {
-    flex-direction: column;
-  }
-
-  .links-input-row .text-input:first-child {
-    flex: 1;
-  }
-
-  .timer-controls {
-    gap: 8px;
-  }
-
-  .duration-custom-row {
-    flex-direction: column;
-    align-items: flex-start;
-  }
-
-  .duration-custom-input {
-    width: 100%;
-  }
+/* Anchor tags used as buttons */
+a:focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 2px;
 }
